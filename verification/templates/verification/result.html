@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Verification Result</title>
+    <style>
+        :root {
+            --bg: #f4f6f9;
+            --card: #ffffff;
+            --border: #e4e8ee;
+            --text: #16181d;
+            --muted: #6b7280;
+            --accent: #2f5fff;
+            --accent-dark: #2347cc;
+            --radius: 14px;
+            --shadow: 0 4px 20px rgba(20, 25, 40, 0.06);
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 40px 20px 80px;
+        }
+        .wrap { max-width: 700px; margin: 0 auto; }
+
+        header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 32px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--border);
+        }
+        header .header-icon {
+            width: 48px; height: 48px; flex-shrink: 0;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #2f5fff, #6a8bff);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem; color: #fff;
+            box-shadow: 0 6px 16px rgba(47, 95, 255, 0.25);
+        }
+        header h1 { font-size: 1.5rem; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .image-frame {
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: #f0f2f6;
+        }
+        .image-frame img {
+            display: block;
+            width: 100%;
+            max-height: 420px;
+            object-fit: contain;
+            background: #eef0f4;
+        }
+
+        .status-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 0.92rem;
+        }
+        .badge .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+        .badge-VALID { background: #d1f0dd; color: #157347; }
+        .badge-EXPIRED_LICENSE, .badge-EXPIRED_REGISTRATION, .badge-EXPIRED_BOTH { background: #fbdcdf; color: #b02a37; }
+        .badge-NOT_FOUND, .badge-NO_PLATE_DETECTED { background: #fdedc8; color: #997404; }
+
+        .processing-time {
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+
+        .section-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--muted);
+            font-weight: 600;
+            margin: 0 0 14px;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+        }
+        .detail-item dt {
+            font-size: 0.78rem;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+        .detail-item dd {
+            margin: 0;
+            font-weight: 600;
+            font-size: 0.98rem;
+        }
+        .detail-item.plate dd {
+            font-family: "SF Mono", Consolas, monospace;
+            letter-spacing: 0.03em;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.92rem;
+        }
+        .back-link:hover { color: var(--accent-dark); }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <div class="header-icon">&#9989;</div>
+            <h1>Verification Result</h1>
+        </header>
+
+        <div class="card">
+            <div class="image-frame">
+                <img src="{{ log.uploaded_image.url }}" alt="Uploaded vehicle image">
+            </div>
+
+            <div class="status-row">
+                <span class="badge badge-{{ log.status }}">
+                    <span class="dot"></span>
+                    {{ log.get_status_display }}
+                </span>
+                <span class="processing-time">Processed in {{ log.processing_time_seconds }}s</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="section-title">Details</div>
+            <dl class="detail-grid">
+                <div class="detail-item plate">
+                    <dt>Detected plate text</dt>
+                    <dd>{{ log.detected_plate_text|default:"None detected" }}</dd>
+                </div>
+                {% if log.matched_record %}
+                <div class="detail-item">
+                    <dt>Owner</dt>
+                    <dd>{{ log.matched_record.owner_name }}</dd>
+                </div>
+                <div class="detail-item">
+                    <dt>License #</dt>
+                    <dd>{{ log.matched_record.license_number }}</dd>
+                </div>
+                <div class="detail-item">
+                    <dt>License expiry</dt>
+                    <dd>{{ log.matched_record.license_expiry }}</dd>
+                </div>
+                <div class="detail-item">
+                    <dt>Registration expiry</dt>
+                    <dd>{{ log.matched_record.registration_expiry }}</dd>
+                </div>
+                {% endif %}
+            </dl>
+        </div>
+
+        <a href="{% url 'verification-upload' %}" class="back-link">&larr; Check another image</a>
+    </div>
+</body>
+</html>

@@ -1,0 +1,16 @@
+altgraph==0.17.5
+asgiref==3.12.1
+Django==4.2.30
+numpy==2.5.3
+opencv-python==4.14.0.94
+packaging==26.3
+pefile==2024.8.26
+pillow==12.3.0
+pyinstaller==6.22.2
+pyinstaller-hooks-contrib==2026.7
+pytesseract==0.3.13
+pywin32-ctypes==0.2.3
+setuptools==84.0.0
+sqlparse==0.6.0
+tzdata==2026.3
+whitenoise==6.12.0

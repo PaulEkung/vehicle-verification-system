@@ -1,0 +1,42 @@
+#staticfiles/
+/media/
+
+# Python caching and compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv/
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDEs and Text Editors
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+*.code-workspace
+
+
+# Environment variables & local database
+.env
+.env.*
+db.sqlite3
+*.sqlite3
+
+# Compiled static files & local binaries (if large/generated)
+staticfiles/
+bin/
+
+
+

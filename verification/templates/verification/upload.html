@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Vehicle Document Verification</title>
+    <style>
+        :root {
+            --bg: #f4f6f9;
+            --card: #ffffff;
+            --border: #e4e8ee;
+            --text: #16181d;
+            --muted: #6b7280;
+            --accent: #2f5fff;
+            --accent-dark: #2347cc;
+            --radius: 14px;
+            --shadow: 0 4px 20px rgba(20, 25, 40, 0.06);
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: "Century Gothic", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 40px 20px 80px;
+        }
+        .wrap { max-width: 760px; margin: 0 auto; }
+
+        header { margin-bottom: 28px; }
+        header h1 { font-size: 1.6rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+        header p { color: var(--muted); margin: 0; font-size: 0.95rem; }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 28px;
+            margin-bottom: 28px;
+        }
+
+        .dropzone {
+            border: 2px dashed #c6cede;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background 0.15s ease;
+            position: relative;
+        }
+        .dropzone:hover, .dropzone.dragover {
+            border-color: var(--accent);
+            background: #f2f5ff;
+        }
+        .dropzone .icon {
+            width: 44px; height: 44px; margin: 0 auto 14px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 50%; background: #eef2ff; color: var(--accent);
+            font-size: 1.4rem;
+        }
+        .dropzone .title { font-weight: 600; margin-bottom: 4px; }
+        .dropzone .subtitle { color: var(--muted); font-size: 0.85rem; }
+        .dropzone input[type="file"] {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            opacity: 0; cursor: pointer;
+        }
+
+        .preview {
+            display: none;
+            margin-top: 18px;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: #fafbfd;
+        }
+        .preview.show { display: flex; }
+        .preview img {
+            width: 56px; height: 56px; object-fit: cover; border-radius: 8px; flex-shrink: 0;
+        }
+        .preview .meta { flex: 1; min-width: 0; }
+        .preview .filename {
+            font-weight: 600; font-size: 0.9rem;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .preview .filesize { color: var(--muted); font-size: 0.8rem; }
+        .preview .remove {
+            border: none; background: none; color: var(--muted); cursor: pointer;
+            font-size: 1.1rem; padding: 4px 8px;
+        }
+        .preview .remove:hover { color: #b02a37; }
+
+        button.submit {
+            width: 100%;
+            margin-top: 20px;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            padding: 14px 18px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: background 0.15s ease;
+        }
+        button.submit:hover:not(:disabled) { background: var(--accent-dark); }
+        button.submit:disabled { opacity: 0.85; cursor: not-allowed; }
+
+        .spinner {
+            width: 16px; height: 16px;
+            border: 2.5px solid rgba(255,255,255,0.4);
+            border-top-color: #fff;
+            border-radius: 50%;
+            display: none;
+            animation: spin 0.7s linear infinite;
+        }
+        button.submit.loading .spinner { display: inline-block; }
+        button.submit.loading .label-text::after { content: attr(data-loading); }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .section-title {
+            font-size: 1.05rem; font-weight: 600; margin: 0 0 14px;
+        }
+
+        table.logs { width: 100%; border-collapse: collapse; }
+        table.logs th {
+            text-align: left; font-size: 0.75rem; text-transform: uppercase;
+            letter-spacing: 0.03em; color: var(--muted); font-weight: 600;
+            padding: 0 10px 10px; border-bottom: 1px solid var(--border);
+        }
+        table.logs td {
+            padding: 12px 10px; border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+        }
+        table.logs tr:last-child td { border-bottom: none; }
+        table.logs .plate-text { font-family: "SF Mono", Consolas, monospace; font-weight: 600; }
+
+        .badge {
+            display: inline-block; padding: 4px 10px; border-radius: 999px;
+            font-size: 0.78rem; font-weight: 600;
+        }
+        .badge-VALID { background: #d1f0dd; color: #157347; }
+        .badge-EXPIRED_LICENSE, .badge-EXPIRED_REGISTRATION, .badge-EXPIRED_BOTH {
+            background: #fbdcdf; color: #b02a37;
+        }
+        .badge-NOT_FOUND, .badge-NO_PLATE_DETECTED { background: #fdedc8; color: #997404; }
+
+        .empty-state { color: var(--muted); font-size: 0.9rem; text-align: center; padding: 20px 0; }
+
+        header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 32px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+}
+
+header .header-icon {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #2f5fff, #6a8bff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(47, 95, 255, 0.25);
+}
+
+header h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0 0 4px;
+    letter-spacing: -0.02em;
+    color: var(--text);
+}
+
+header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.92rem;
+    line-height: 1.4;
+}
+    </style>
+</head>
+<body>
+    <div class="wrap">
+       <header>
+    <div class="header-icon">&#128663;</div>
+    <div>
+        <h1>Vehicle Document Verification</h1>
+        <p>Upload a vehicle or plate image to check license and registration status.</p>
+    </div>
+</header>
+
+        <div class="card">
+            <form method="post" enctype="multipart/form-data" id="upload-form">
+                {% csrf_token %}
+
+                <div class="dropzone" id="dropzone">
+                    <div class="icon">&#8593;</div>
+                    <div class="title">Drag &amp; drop an image here</div>
+                    <div class="subtitle">or click to browse &mdash; JPG or PNG</div>
+                    <input type="file" name="image" id="id_image" accept="image/*" required>
+                </div>
+
+                <div class="preview" id="preview">
+                    <img id="preview-img" src="" alt="">
+                    <div class="meta">
+                        <div class="filename" id="preview-name"></div>
+                        <div class="filesize" id="preview-size"></div>
+                    </div>
+                    <button type="button" class="remove" id="preview-remove" aria-label="Remove file">&times;</button>
+                </div>
+
+                <button type="submit" class="submit" id="submit-btn" data-loading="Verifying">
+                    <span class="spinner"></span>
+                    <span class="label-text" id="label-text">Verify</span>
+                </button>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="section-title">Recent checks</div>
+            {% if recent_logs %}
+            <table class="logs">
+                <tr>
+                    <th>Plate</th>
+                    <th>Status</th>
+                    <th>Time</th>
+                </tr>
+                {% for log in recent_logs %}
+                <tr>
+                    <td class="plate-text">{{ log.detected_plate_text|default:"&mdash;" }}</td>
+                    <td><span class="badge badge-{{ log.status }}">{{ log.get_status_display }}</span></td>
+                    <td>{{ log.processing_time_seconds }}s</td>
+                </tr>
+                {% endfor %}
+            </table>
+            {% else %}
+            <div class="empty-state">No checks yet &mdash; upload an image above to get started.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('id_image');
+        const preview = document.getElementById('preview');
+        const previewImg = document.getElementById('preview-img');
+        const previewName = document.getElementById('preview-name');
+        const previewSize = document.getElementById('preview-size');
+        const previewRemove = document.getElementById('preview-remove');
+        const form = document.getElementById('upload-form');
+        const submitBtn = document.getElementById('submit-btn');
+        const labelText = document.getElementById('label-text');
+
+        function formatBytes(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        }
+
+        function showPreview(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => { previewImg.src = e.target.result; };
+            reader.readAsDataURL(file);
+            previewName.textContent = file.name;
+            previewSize.textContent = formatBytes(file.size);
+            preview.classList.add('show');
+        }
+
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length) showPreview(fileInput.files[0]);
+        });
+
+        ['dragenter', 'dragover'].forEach(evt => {
+            dropzone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                dropzone.classList.add('dragover');
+            });
+        });
+        ['dragleave', 'drop'].forEach(evt => {
+            dropzone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                dropzone.classList.remove('dragover');
+            });
+        });
+        dropzone.addEventListener('drop', (e) => {
+            const files = e.dataTransfer.files;
+            if (files.length) {
+                fileInput.files = files;
+                showPreview(files[0]);
+            }
+        });
+
+        previewRemove.addEventListener('click', (e) => {
+            e.stopPropagation();
+            fileInput.value = '';
+            preview.classList.remove('show');
+        });
+
+        let timerInterval;
+        form.addEventListener('submit', (e) => {
+            if (!fileInput.files.length) return; // let browser's required-field validation handle it
+
+            submitBtn.disabled = true;
+            submitBtn.classList.add('loading');
+            let seconds = 0;
+            labelText.textContent = 'Verifying... (0s)';
+            timerInterval = setInterval(() => {
+                seconds += 1;
+                labelText.textContent = `Verifying... (${seconds}s)`;
+            }, 1000);
+            // Form submits normally (full page navigation to the result page);
+            // the spinner/timer just stay visible until that navigation completes.
+        });
+    </script>
+</body>
+</html>
